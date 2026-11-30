@@ -1,13 +1,16 @@
 import { Link } from 'react-router';
-import { useDispatch, useSelector } from 'react-redux';
-import { changeTask } from '../features/history/commands.js';
-import { selectPending } from '../features/history/historySlice.js';
+import { useAppDispatch, useAppSelector } from '../app/hooks.ts';
+import { changeTask } from '../features/history/commands.ts';
+import { selectPending } from '../features/history/historySlice.ts';
 import sharedStyles from '../styles/shared.module.css';
 import styles from './TaskItem.module.css';
+import type { Task } from '../model/schemas.ts';
 
-export function TaskItem({ task, search, onDelete }) {
-  const dispatch = useDispatch();
-  const pending = useSelector(selectPending);
+type Props = { task: Task; search: string; onDelete: (task: Task) => void };
+
+export function TaskItem({ task, search, onDelete }: Props) {
+  const dispatch = useAppDispatch();
+  const pending = useAppSelector(selectPending);
   const completed = task.subtasks.filter((subtask) => subtask.done).length;
   return (
     <li className={task.done ? `${styles.task} ${styles.isDone}` : styles.task}>

@@ -1,13 +1,13 @@
 import { NavLink, useNavigate } from 'react-router';
-import { useDispatch } from 'react-redux';
-import { addList } from '../features/history/commands.js';
+import { useAppDispatch } from '../app/hooks.ts';
+import { addList } from '../features/history/commands.ts';
 import { useGetListsQuery } from '../api/api.ts';
-import { TextForm } from './TextForm.jsx';
+import { TextForm } from './TextForm.tsx';
 import sharedStyles from '../styles/shared.module.css';
 import styles from './Sidebar.module.css';
 
-export function Sidebar({ onNavigate }) {
-  const dispatch = useDispatch();
+export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
+  const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { data: lists } = useGetListsQuery();
   if (!lists) return <h2>Мои списки</h2>;
@@ -20,7 +20,7 @@ export function Sidebar({ onNavigate }) {
       <nav aria-label="Списки задач">
         <ul className={styles.listNav}>
           {lists.map((list) => {
-            const count = list.tasks?.filter((task) => !task.done).length ?? 0;
+            const count = list.tasks?.filter((task) => !task.done).length;
             return (
               <li key={list.id}>
                 <NavLink to={`/lists/${list.id}`} onClick={onNavigate}>
@@ -28,9 +28,11 @@ export function Sidebar({ onNavigate }) {
                     #
                   </span>
                   <span className={styles.navTitle}>{list.title}</span>
-                  <span className={styles.count} aria-label={`Активных задач: ${count}`}>
-                    {count}
-                  </span>
+                  {count !== undefined && (
+                    <span className={styles.count} aria-label={`Активных задач: ${count}`}>
+                      {count}
+                    </span>
+                  )}
                 </NavLink>
               </li>
             );

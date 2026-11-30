@@ -1,9 +1,9 @@
 import { createBrowserRouter } from 'react-router';
-import { Layout } from './pages/Layout.jsx';
-import { HomePage } from './pages/HomePage.jsx';
-import { ListRoute } from './pages/ListRoute.jsx';
-import { NotFoundPage } from './pages/NotFoundPage.jsx';
-import { TaskCard } from './components/TaskCard.jsx';
+import { Layout } from './pages/Layout.tsx';
+import { HomePage } from './pages/HomePage.tsx';
+import { ListRoute } from './pages/ListRoute.tsx';
+import { NotFoundPage } from './pages/NotFoundPage.tsx';
+import { TaskCard } from './components/TaskCard.tsx';
 
 export const router = createBrowserRouter([
   {

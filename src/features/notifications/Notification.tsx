@@ -1,14 +1,14 @@
-import { useDispatch, useSelector } from 'react-redux';
-import { undo } from '../history/commands.js';
-import { selectPending, selectUndo } from '../history/historySlice.js';
-import { dismiss } from './uiSlice.js';
+import { useAppDispatch, useAppSelector } from '../../app/hooks.ts';
+import { undo } from '../history/commands.ts';
+import { selectPending, selectUndo } from '../history/historySlice.ts';
+import { dismiss } from './uiSlice.ts';
 import styles from './Notification.module.css';
 
 export function Notification() {
-  const dispatch = useDispatch();
-  const notice = useSelector((state) => state.ui.notice);
-  const previous = useSelector(selectUndo);
-  const pending = useSelector(selectPending);
+  const dispatch = useAppDispatch();
+  const notice = useAppSelector((state) => state.ui.notice);
+  const previous = useAppSelector(selectUndo);
+  const pending = useAppSelector(selectPending);
   if (!notice) return null;
   return (
     <div className={styles.notice}>

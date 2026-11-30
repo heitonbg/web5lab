@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { api } from '../src/api/api.ts';
 import { createStore } from '../src/app/store.ts';
+import { taskSchema } from '../src/model/schemas.ts';
 import {
   addList,
   addTask,
@@ -13,12 +14,12 @@ import {
   redo,
   renameList,
   undo,
-} from '../src/features/history/commands.js';
+} from '../src/features/history/commands.ts';
 import { startServer } from './support/server.js';
 
 const seed = JSON.parse(readFileSync(new URL('../server/db.seed.json', import.meta.url), 'utf8'));
 const { id: listId } = seed.lists[0];
-const initial = seed.tasks[0];
+const initial = taskSchema.parse(seed.tasks[0]);
 const added = {
   ...initial,
   id: 'another',
@@ -144,7 +145,7 @@ test('REST: полный цикл команд, ветвление истори�
   await dispatch(undo());
   await dispatch(renameList(seed.lists[0], 'Дела'));
   assert.equal(dispatch(redo()), false);
-  assert.equal(await dispatch(addList({ id: 'work', title: 'Работа' })), true);
+  assert.equal(await dispatch(addList({ id: 'work', title: 'Работа', createdAt: Date.now() })), true);
   await dispatch(addTask({ ...added, listId: 'work' }));
   await dispatch(deleteList('work'));
   assert.equal((await readServer('tasks?listId=work')).length, 0);

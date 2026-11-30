@@ -1,17 +1,26 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import sharedStyles from '../styles/shared.module.css';
 import styles from './ConfirmDialog.module.css';
 
-export function ConfirmDialog({ title, children, onConfirm, onClose, pending = false }) {
-  const ref = useRef(null);
+type Props = {
+  title: string;
+  children: ReactNode;
+  onConfirm: () => void;
+  onClose: () => void;
+  pending?: boolean;
+};
+
+export function ConfirmDialog({ title, children, onConfirm, onClose, pending = false }: Props) {
+  const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [opener] = useState(() => document.activeElement);
   useEffect(() => {
     const dialog = ref.current;
+    if (!dialog) return;
     dialog.showModal();
     return () => {
       dialog.close();
-      if (opener?.isConnected) opener.focus();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, [opener]);
   return (

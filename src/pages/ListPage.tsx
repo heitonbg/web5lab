@@ -1,56 +1,64 @@
-import { memo, useCallback, useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { Outlet, useNavigate, useParams, useSearchParams } from 'react-router';
-import { useDispatch, useSelector } from 'react-redux';
+import { useAppDispatch, useAppSelector } from '../app/hooks.ts';
 import {
   addTask,
   clearTasks,
   deleteList,
   deleteTask,
   renameList,
-} from '../features/history/commands.js';
-import { selectPending } from '../features/history/historySlice.js';
+} from '../features/history/commands.ts';
+import { selectPending } from '../features/history/historySlice.ts';
 import { useGetListsQuery, useGetTasksQuery } from '../api/api.ts';
 import { QueryStatus } from '../components/QueryStatus.tsx';
-import { useDebounce } from '../hooks/useDebounce.js';
-import { AddTaskForm } from '../components/AddTaskForm.jsx';
-import { TextForm } from '../components/TextForm.jsx';
-import { TaskItem } from '../components/TaskItem.jsx';
-import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
-import { NotFoundPage } from './NotFoundPage.jsx';
+import { useDebounce } from '../hooks/useDebounce.ts';
+import { AddTaskForm } from '../components/AddTaskForm.tsx';
+import { TextForm } from '../components/TextForm.tsx';
+import { TaskItem } from '../components/TaskItem.tsx';
+import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
+import { NotFoundPage } from './NotFoundPage.tsx';
 import sharedStyles from '../styles/shared.module.css';
 import styles from './ListPage.module.css';
+import type { Task, TaskFields } from '../model/schemas.ts';
 
 const FILTERS = [
   ['all', 'Все'],
   ['active', 'Активные'],
   ['done', 'Выполненные'],
-];
+] as const;
+type Filter = (typeof FILTERS)[number][0];
+type AddTaskFields = Pick<TaskFields, 'title' | 'description' | 'time'>;
+type ListContentProps = {
+  listId: string;
+  title: string;
+  tasks: Task[];
+  onAdd: (fields: AddTaskFields) => boolean | Promise<boolean>;
+};
+type Deletion = { kind: 'list' } | { kind: 'task'; task: Task };
 
-export function ListPage({ listId }) {
-  const dispatch = useDispatch();
+export function ListPage({ listId }: { listId: string }) {
+  const dispatch = useAppDispatch();
   const { list } = useGetListsQuery(undefined, {
     selectFromResult: ({ data }) => ({ list: data?.find((item) => item.id === listId) }),
   });
   const tasksQuery = useGetTasksQuery(listId, { skip: !list });
-  const onAdd = useCallback(
-    (fields) =>
-      dispatch(
-        addTask({
-          id: crypto.randomUUID(),
-          listId,
-          ...fields,
-          done: false,
-          createdAt: Date.now(),
-          subtasks: [],
-        }),
-      ),
-    [dispatch, listId],
-  );
+  function onAdd(fields: AddTaskFields) {
+    return dispatch(addTask({
+      id: crypto.randomUUID(),
+      listId,
+      ...fields,
+      priority: 'medium',
+      dueDate: null,
+      done: false,
+      createdAt: Date.now(),
+      subtasks: [],
+    }));
+  }
   if (!list) return <NotFoundPage title="Список не найден" />;
   return (
     <>
       <QueryStatus query={tasksQuery} label="задачи" />
-      {tasksQuery.currentData && (
+      {!tasksQuery.isError && tasksQuery.currentData && (
         <ListContent
           listId={listId}
           title={list.title}
@@ -62,22 +70,20 @@ export function ListPage({ listId }) {
   );
 }
 
-function ListContent({ listId, title, tasks, onAdd }) {
-  const dispatch = useDispatch();
-  const pending = useSelector(selectPending);
+function ListContent({ listId, title, tasks, onAdd }: ListContentProps) {
+  const dispatch = useAppDispatch();
+  const pending = useAppSelector(selectPending);
   const [params, setParams] = useSearchParams();
   const { taskId } = useParams();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [renaming, setRenaming] = useState(false);
-  const [deleting, setDeleting] = useState(null);
-  const renameButton = useRef(null);
-  const toggleRename = useCallback(() => setRenaming((value) => !value), []);
-  const confirmListDeletion = useCallback(() => setDeleting({ kind: 'list' }), []);
+  const [deleting, setDeleting] = useState<Deletion | null>(null);
+  const renameButton = useRef<HTMLButtonElement>(null);
   const searchText = useDebounce(query).trim();
   const normalizedSearch = searchText.toLocaleLowerCase('ru');
   const filterParam = params.get('filter');
-  const filter = FILTERS.some(([value]) => value === filterParam) ? filterParam : 'all';
+  const filter = FILTERS.find(([value]) => value === filterParam)?.[0] ?? 'all';
   const completedTasks = tasks.filter((task) => task.done);
   const active = tasks.length - completedTasks.length;
   const filtered = tasks.filter((task) => {
@@ -91,13 +97,13 @@ function ListContent({ listId, title, tasks, onAdd }) {
     requestAnimationFrame(() => renameButton.current?.focus());
   }
 
-  async function saveListTitle(nextTitle) {
+  async function saveListTitle(nextTitle: string) {
     const saved = await dispatch(renameList({ id: listId, title }, nextTitle));
     if (saved) closeRenameForm();
     return saved;
   }
 
-  function changeFilter(value) {
+  function changeFilter(value: Filter) {
     const next = new URLSearchParams(params);
     next.set('filter', value);
     setParams(next);
@@ -111,6 +117,7 @@ function ListContent({ listId, title, tasks, onAdd }) {
   }
 
   async function confirmDeletion() {
+    if (!deleting) return;
     if (deleting.kind === 'task') {
       removeTask(deleting.task);
       return;
@@ -121,7 +128,7 @@ function ListContent({ listId, title, tasks, onAdd }) {
     if (saved) navigate('/');
   }
 
-  function removeTask(task) {
+  function removeTask(task: Task) {
     const index = filtered.findIndex((item) => item.id === task.id);
     const next = filtered[index + 1] || filtered[index - 1];
     const focusId = next && next.id !== task.id ? `task-link-${next.id}` : 'new-task';
@@ -139,8 +146,9 @@ function ListContent({ listId, title, tasks, onAdd }) {
           hasCard={Boolean(taskId)}
           renaming={renaming}
           renameButton={renameButton}
-          onRename={toggleRename}
-          onDelete={confirmListDeletion}
+          onRename={() => setRenaming(!renaming)}
+          onDelete={() => setDeleting({ kind: 'list' })}
+          pending={pending}
         />
         {renaming && (
           <div className={styles.renamePanel} id="rename-list">
@@ -257,7 +265,18 @@ function ListContent({ listId, title, tasks, onAdd }) {
   );
 }
 
-const ListHeader = memo(function ListHeader({
+type ListHeaderProps = {
+  title: string;
+  count: number;
+  hasCard: boolean;
+  renaming: boolean;
+  renameButton: RefObject<HTMLButtonElement | null>;
+  onRename: () => void;
+  onDelete: () => void;
+  pending: boolean;
+};
+
+function ListHeader({
   title,
   count,
   hasCard,
@@ -265,7 +284,8 @@ const ListHeader = memo(function ListHeader({
   renameButton,
   onRename,
   onDelete,
-}) {
+  pending,
+}: ListHeaderProps) {
   return (
     <header className={styles.pageHeader}>
       <p className={sharedStyles.eyebrow}>Ваш фокус на сегодня</p>
@@ -275,32 +295,20 @@ const ListHeader = memo(function ListHeader({
         </h1>
         <span className={styles.listNumber}>{String(count).padStart(2, '0')}</span>
       </div>
-      <ListActions
-        renaming={renaming}
-        renameButton={renameButton}
-        onRename={onRename}
-        onDelete={onDelete}
-      />
+      <div className={styles.listTools}>
+        <button
+          ref={renameButton}
+          disabled={pending}
+          onClick={onRename}
+          aria-expanded={renaming}
+          aria-controls="rename-list"
+        >
+          Переименовать
+        </button>
+        <button disabled={pending} onClick={onDelete}>
+          Удалить список
+        </button>
+      </div>
     </header>
-  );
-});
-
-function ListActions({ renaming, renameButton, onRename, onDelete }) {
-  const pending = useSelector(selectPending);
-  return (
-    <div className={styles.listTools}>
-      <button
-        ref={renameButton}
-        disabled={pending}
-        onClick={onRename}
-        aria-expanded={renaming}
-        aria-controls="rename-list"
-      >
-        Переименовать
-      </button>
-      <button disabled={pending} onClick={onDelete}>
-        Удалить список
-      </button>
-    </div>
   );
 }

@@ -1,37 +1,41 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { useGetListsQuery } from '../api/api.ts';
-import { HistoryControls } from '../features/history/HistoryControls.jsx';
-import { Notification } from '../features/notifications/Notification.jsx';
+import { HistoryControls } from '../features/history/HistoryControls.tsx';
+import { Notification } from '../features/notifications/Notification.tsx';
 import { QueryStatus } from '../components/QueryStatus.tsx';
-import { Sidebar } from '../components/Sidebar.jsx';
-import { useTheme } from '../theme/context.js';
+import { Sidebar } from '../components/Sidebar.tsx';
+import { useTheme } from '../theme/context.ts';
 import styles from './Layout.module.css';
 
 export function Layout() {
-  const menuButtonRef = useRef(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
-  const location = useLocation();
+  const { pathname, state } = useLocation();
+  const routeState: unknown = state;
+  const focusId = typeof routeState === 'object' && routeState !== null &&
+    'focusId' in routeState && typeof routeState.focusId === 'string' ? routeState.focusId : '';
   const listsQuery = useGetListsQuery();
   useEffect(() => {
     const focusPage = () => {
       const target =
-        (location.state?.focusId && document.getElementById(location.state.focusId)) ||
-        document.querySelector('[data-page-title]');
+        (focusId && document.getElementById(focusId)) ||
+        document.querySelector<HTMLElement>('[data-page-title]');
       if (!target) return;
       target.focus();
       document.title = `${document.querySelector('[data-page-title]')?.textContent || 'Список дел'} — менеджер задач`;
       observer.disconnect();
     };
     const observer = new MutationObserver(focusPage);
-    observer.observe(document.getElementById('main'), { childList: true, subtree: true });
+    if (mainRef.current) observer.observe(mainRef.current, { childList: true, subtree: true });
     const frame = requestAnimationFrame(focusPage);
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [location]);
+  }, [pathname, focusId]);
   return (
     <div
       className={styles.appShell}
@@ -87,16 +91,16 @@ export function Layout() {
         >
           <Sidebar onNavigate={() => setMenuOpen(false)} />
         </aside>
-        <main id="main" className={styles.main}>
+        <main id="main" className={styles.main} ref={mainRef}>
           <HistoryControls />
           <Notification />
           <QueryStatus query={listsQuery} label="списки" />
-          {listsQuery.currentData && <Outlet />}
+          {!listsQuery.isError && listsQuery.currentData && <Outlet />}
         </main>
       </div>
       <footer className={styles.footer}>
         <span>Меньше шума. Больше сделанного.</span>
-        <span>REACT / ЛАБОРАТОРНАЯ №04</span>
+        <span>REACT / ЛАБОРАТОРНАЯ №05</span>
       </footer>
     </div>
   );

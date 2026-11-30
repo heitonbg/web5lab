@@ -1,25 +1,26 @@
 import { useState } from 'react';
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router';
-import { useDispatch, useSelector } from 'react-redux';
-import { changeTask, deleteTask } from '../features/history/commands.js';
-import { selectPending } from '../features/history/historySlice.js';
-import { NotFoundPage } from '../pages/NotFoundPage.jsx';
-import { TaskEditor } from './TaskEditor.jsx';
-import { SubtaskList } from './SubtaskList.jsx';
-import { ConfirmDialog } from './ConfirmDialog.jsx';
+import { useAppDispatch, useAppSelector } from '../app/hooks.ts';
+import { changeTask, deleteTask } from '../features/history/commands.ts';
+import { selectPending } from '../features/history/historySlice.ts';
+import { NotFoundPage } from '../pages/NotFoundPage.tsx';
+import { TaskEditor } from './TaskEditor.tsx';
+import { SubtaskList } from './SubtaskList.tsx';
+import { ConfirmDialog } from './ConfirmDialog.tsx';
 import sharedStyles from '../styles/shared.module.css';
 import styles from './TaskCard.module.css';
+import type { Task } from '../model/schemas.ts';
 
 export function TaskCard() {
   const { listId, taskId } = useParams();
   const [params] = useSearchParams();
-  const dispatch = useDispatch();
-  const pending = useSelector(selectPending);
-  const tasks = useOutletContext();
+  const dispatch = useAppDispatch();
+  const pending = useAppSelector(selectPending);
+  const tasks = useOutletContext<Task[]>();
   const [deleting, setDeleting] = useState(false);
   const navigate = useNavigate();
   const task = tasks.find((item) => item.id === taskId && item.listId === listId);
-  const to = `/lists/${listId}${params.size ? `?${params}` : ''}`;
+  const to = listId ? `/lists/${listId}${params.size ? `?${params}` : ''}` : '/';
   return (
     <section className={styles.taskCard} aria-label="Карточка задачи">
       {task ? (

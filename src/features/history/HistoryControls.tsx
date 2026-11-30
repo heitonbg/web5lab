@@ -1,16 +1,16 @@
 import { useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { redo, undo } from './commands.js';
-import { selectPending, selectRedo, selectUndo } from './historySlice.js';
+import { useAppDispatch, useAppSelector } from '../../app/hooks.ts';
+import { redo, undo } from './commands.ts';
+import { selectPending, selectRedo, selectUndo } from './historySlice.ts';
 import styles from './HistoryControls.module.css';
 
 export function HistoryControls() {
-  const dispatch = useDispatch();
-  const pending = useSelector(selectPending);
-  const previous = useSelector(selectUndo);
-  const next = useSelector(selectRedo);
+  const dispatch = useAppDispatch();
+  const pending = useAppSelector(selectPending);
+  const previous = useAppSelector(selectUndo);
+  const next = useAppSelector(selectRedo);
   useEffect(() => {
-    function onKeyDown(event) {
+    function onKeyDown(event: KeyboardEvent) {
       if (
         event.defaultPrevented ||
         event.repeat ||
@@ -19,12 +19,13 @@ export function HistoryControls() {
         event.code !== 'KeyZ'
       )
         return;
-      if (
-        event.target.closest?.(
+      const target = event.target;
+      if (target instanceof HTMLElement && (
+        target.closest(
           'input:not([type="checkbox"]):not([type="radio"]), textarea, select',
         ) ||
-        event.target.isContentEditable
-      )
+        target.isContentEditable
+      ))
         return;
       event.preventDefault();
       dispatch(event.shiftKey ? redo() : undo());

@@ -5,7 +5,7 @@ import './styles/tokens.css';
 import './styles/global.css';
 import { Provider } from 'react-redux';
 import { store } from './app/store.ts';
-import { ThemeProvider } from './theme/ThemeContext.jsx';
+import { ThemeProvider } from './theme/ThemeContext.tsx';
 import { router } from './router.tsx';
 
 const root = document.getElementById('root');

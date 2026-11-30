@@ -2,7 +2,9 @@ import { Link } from 'react-router';
 import sharedStyles from '../styles/shared.module.css';
 import styles from './NotFoundPage.module.css';
 
-export function NotFoundPage({ title = 'Страница не найдена', to = '/', link = 'На главную' }) {
+type Props = { title?: string; to?: string; link?: string };
+
+export function NotFoundPage({ title = 'Страница не найдена', to = '/', link = 'На главную' }: Props) {
   return (
     <section className={styles.emptyState}>
       <p className={sharedStyles.eyebrow}>404 / Здесь пусто</p>

@@ -1,22 +1,27 @@
-import { memo, useRef, useState } from 'react';
-import { SubmitButton } from './SubmitButton.jsx';
+import { useRef, useState, type SubmitEvent } from 'react';
+import { SubmitButton } from './SubmitButton.tsx';
+import type { TaskFields } from '../model/schemas.ts';
 import sharedStyles from '../styles/shared.module.css';
 import styles from './AddTaskForm.module.css';
 
-export const AddTaskForm = memo(function AddTaskForm({ onAdd }) {
+type Props = {
+  onAdd: (fields: Pick<TaskFields, 'title' | 'description' | 'time'>) => boolean | Promise<boolean>;
+};
+
+export function AddTaskForm({ onAdd }: Props) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [time, setTime] = useState('');
   const [error, setError] = useState('');
-  const input = useRef(null);
-  async function submit(event) {
+  const input = useRef<HTMLInputElement>(null);
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!title.trim()) {
       setError('Введите название задачи.');
-      input.current.focus();
+      input.current?.focus();
       return;
     }
-    input.current.focus();
+    input.current?.focus();
     const saved = await onAdd({ title: title.trim(), description: description.trim(), time });
     if (saved) {
       setTitle((current) => (current === title ? '' : current));
@@ -76,4 +81,4 @@ export const AddTaskForm = memo(function AddTaskForm({ onAdd }) {
       </details>
     </form>
   );
-});
+}

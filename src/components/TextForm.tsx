@@ -1,8 +1,20 @@
-import { useId, useRef, useState } from 'react';
-import { useSelector } from 'react-redux';
-import { selectPending } from '../features/history/historySlice.js';
+import { useId, useRef, useState, type SubmitEvent } from 'react';
+import { useAppSelector } from '../app/hooks.ts';
+import { selectPending } from '../features/history/historySlice.ts';
 import sharedStyles from '../styles/shared.module.css';
 import styles from './TextForm.module.css';
+
+type Props = {
+  label: string;
+  onSubmit: (text: string) => boolean | Promise<boolean>;
+  initial?: string;
+  button?: string;
+  placeholder?: string;
+  inputId?: string;
+  maxLength?: number;
+  autoFocus?: boolean;
+  variant?: 'compact' | 'stacked';
+};
 
 export function TextForm({
   label,
@@ -14,18 +26,18 @@ export function TextForm({
   maxLength = 200,
   autoFocus = false,
   variant,
-}) {
-  const pending = useSelector(selectPending);
+}: Props) {
+  const pending = useAppSelector(selectPending);
   const generated = useId();
   const id = inputId || generated;
-  const input = useRef(null);
+  const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(initial);
   const [error, setError] = useState('');
-  async function submit(event) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!text.trim()) {
       setError('Введите текст, состоящий не только из пробелов.');
-      input.current.focus();
+      input.current?.focus();
       return;
     }
     if (pending) return;

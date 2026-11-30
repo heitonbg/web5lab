@@ -1,6 +1,6 @@
 import { errorMessage } from '../api/errorMessage.ts';
 import { useAppSelector } from '../app/hooks.ts';
-import { selectPending } from '../features/history/historySlice.js';
+import { selectPending } from '../features/history/historySlice.ts';
 import styles from './QueryStatus.module.css';
 
 type Props = {

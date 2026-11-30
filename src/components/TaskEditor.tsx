@@ -1,24 +1,29 @@
-import { useRef, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { changeTask } from '../features/history/commands.js';
-import { selectPending } from '../features/history/historySlice.js';
+import { useRef, useState, type SubmitEvent } from 'react';
+import { useAppDispatch, useAppSelector } from '../app/hooks.ts';
+import { changeTask } from '../features/history/commands.ts';
+import { selectPending } from '../features/history/historySlice.ts';
 import sharedStyles from '../styles/shared.module.css';
 import styles from './TaskEditor.module.css';
+import type { Task, TaskFields } from '../model/schemas.ts';
 
-export function TaskEditor({ task }) {
-  const dispatch = useDispatch();
-  const pending = useSelector(selectPending);
-  const [draft, setDraft] = useState(null);
+type EditorFields = Pick<TaskFields, 'title' | 'description' | 'time'>;
+type Draft = { original: EditorFields; fields: EditorFields };
+
+export function TaskEditor({ task }: { task: Task }) {
+  const dispatch = useAppDispatch();
+  const pending = useAppSelector(selectPending);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const titleRef = useRef(null);
+  const titleRef = useRef<HTMLInputElement>(null);
   const original = { title: task.title, description: task.description, time: task.time };
   const matchesOriginal =
-    draft && Object.keys(original).every((field) => draft.original[field] === original[field]);
+    draft && draft.original.title === original.title &&
+    draft.original.description === original.description && draft.original.time === original.time;
   const fields = matchesOriginal ? draft.fields : original;
   const { title, description, time } = fields;
 
-  function edit(changes) {
+  function edit(changes: Partial<EditorFields>) {
     setDraft({ original, fields: { ...fields, ...changes } });
   }
 
@@ -27,12 +32,12 @@ export function TaskEditor({ task }) {
     setError('');
     setMessage('Изменения отменены.');
   }
-  async function save(event) {
+  async function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!title.trim()) {
       setError('Название не может быть пустым.');
       setMessage('');
-      titleRef.current.focus();
+      titleRef.current?.focus();
       return;
     }
     if (pending) return;

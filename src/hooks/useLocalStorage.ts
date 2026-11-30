@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
-export function useLocalStorage(key, initialValue) {
+import type { ZodType } from 'zod';
+
+export function useLocalStorage<Value>(key: string, initialValue: Value, schema: ZodType<Value>) {
   const [value, setValue] = useState(() => {
     try {
       const saved = localStorage.getItem(key);
-      return saved === null ? initialValue : JSON.parse(saved);
+      if (saved === null) return initialValue;
+      const parsed = schema.safeParse(JSON.parse(saved));
+      return parsed.success ? parsed.data : initialValue;
     } catch {
       return initialValue;
     }
@@ -15,5 +19,5 @@ export function useLocalStorage(key, initialValue) {
       /* Значение остаётся в памяти, если браузер запрещает запись. */
     }
   }, [key, value]);
-  return [value, setValue];
+  return [value, setValue] as const;
 }

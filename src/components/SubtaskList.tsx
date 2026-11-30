@@ -1,12 +1,20 @@
 import { useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { changeTask } from '../features/history/commands.js';
-import { selectPending } from '../features/history/historySlice.js';
-import { TextForm } from './TextForm.jsx';
+import { useAppDispatch, useAppSelector } from '../app/hooks.ts';
+import { changeTask } from '../features/history/commands.ts';
+import { selectPending } from '../features/history/historySlice.ts';
+import { TextForm } from './TextForm.tsx';
 import sharedStyles from '../styles/shared.module.css';
 import styles from './SubtaskList.module.css';
+import type { Subtask, Task } from '../model/schemas.ts';
 
-function SubtaskItem({ subtask, onUpdate, onRemove, pending }) {
+type SubtaskItemProps = {
+  subtask: Subtask;
+  onUpdate: (fields: Partial<Pick<Subtask, 'title' | 'done'>>, label: string) => boolean | Promise<boolean>;
+  onRemove: () => void;
+  pending: boolean;
+};
+
+function SubtaskItem({ subtask, onUpdate, onRemove, pending }: SubtaskItemProps) {
   const [editing, setEditing] = useState(false);
   const focusEdit = () =>
     requestAnimationFrame(() => document.getElementById(`edit-subtask-${subtask.id}`)?.focus());
@@ -90,10 +98,10 @@ function SubtaskItem({ subtask, onUpdate, onRemove, pending }) {
   );
 }
 
-export function SubtaskList({ task }) {
-  const dispatch = useDispatch();
-  const pending = useSelector(selectPending);
-  function saveSubtasks(subtasks, label) {
+export function SubtaskList({ task }: { task: Task }) {
+  const dispatch = useAppDispatch();
+  const pending = useAppSelector(selectPending);
+  function saveSubtasks(subtasks: Subtask[], label: string) {
     return dispatch(changeTask(task, { subtasks }, label));
   }
   const completed = task.subtasks.filter((item) => item.done).length;

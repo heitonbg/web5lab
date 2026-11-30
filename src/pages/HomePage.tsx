@@ -1,13 +1,13 @@
 import { useGetListsQuery } from '../api/api.ts';
 import { Navigate } from 'react-router';
-import { useDispatch } from 'react-redux';
-import { addList } from '../features/history/commands.js';
-import { TextForm } from '../components/TextForm.jsx';
+import { useAppDispatch } from '../app/hooks.ts';
+import { addList } from '../features/history/commands.ts';
+import { TextForm } from '../components/TextForm.tsx';
 import sharedStyles from '../styles/shared.module.css';
 import styles from './HomePage.module.css';
 
 export function HomePage() {
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const { firstListId } = useGetListsQuery(undefined, {
     selectFromResult: ({ data }) => ({ firstListId: data?.[0]?.id }),
   });
