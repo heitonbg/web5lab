@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from 'react-router';
 import { useDispatch } from 'react-redux';
 import { addList } from '../features/history/commands.js';
-import { useGetListsQuery } from '../api/api.js';
+import { useGetListsQuery } from '../api/api.ts';
 import { TextForm } from './TextForm.jsx';
 import sharedStyles from '../styles/shared.module.css';
 import styles from './Sidebar.module.css';

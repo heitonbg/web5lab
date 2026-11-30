@@ -1,4 +1,4 @@
-import { useGetListsQuery } from '../api/api.js';
+import { useGetListsQuery } from '../api/api.ts';
 import { Navigate } from 'react-router';
 import { useDispatch } from 'react-redux';
 import { addList } from '../features/history/commands.js';

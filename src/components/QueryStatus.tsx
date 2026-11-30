@@ -1,14 +1,25 @@
-import { useSelector } from 'react-redux';
+import { errorMessage } from '../api/errorMessage.ts';
+import { useAppSelector } from '../app/hooks.ts';
 import { selectPending } from '../features/history/historySlice.js';
 import styles from './QueryStatus.module.css';
 
-export function QueryStatus({ query, label }) {
-  const pending = useSelector(selectPending);
+type Props = {
+  label: string;
+  query: {
+    isError: boolean;
+    isFetching: boolean;
+    currentData?: unknown;
+    error?: unknown;
+    refetch: () => unknown;
+  };
+};
+
+export function QueryStatus({ query, label }: Props) {
+  const pending = useAppSelector(selectPending);
   if (query.isError) {
-    const unavailable = ['FETCH_ERROR', 'TIMEOUT_ERROR'].includes(query.error.status);
     return (
       <div className={styles.status}>
-        <p role="alert">{unavailable ? 'Сервер недоступен.' : `Не удалось загрузить ${label}.`}</p>
+        <p role="alert">{errorMessage(query.error, `Не удалось загрузить ${label}.`)}</p>
         <button
           type="button"
           disabled={query.isFetching || pending}

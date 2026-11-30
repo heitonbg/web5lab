@@ -9,8 +9,8 @@ import {
   renameList,
 } from '../features/history/commands.js';
 import { selectPending } from '../features/history/historySlice.js';
-import { useGetListsQuery, useGetTasksQuery } from '../api/api.js';
-import { QueryStatus } from '../components/QueryStatus.jsx';
+import { useGetListsQuery, useGetTasksQuery } from '../api/api.ts';
+import { QueryStatus } from '../components/QueryStatus.tsx';
 import { useDebounce } from '../hooks/useDebounce.js';
 import { AddTaskForm } from '../components/AddTaskForm.jsx';
 import { TextForm } from '../components/TextForm.jsx';

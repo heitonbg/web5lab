@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
-import { useGetListsQuery } from '../api/api.js';
+import { useGetListsQuery } from '../api/api.ts';
 import { HistoryControls } from '../features/history/HistoryControls.jsx';
 import { Notification } from '../features/notifications/Notification.jsx';
-import { QueryStatus } from '../components/QueryStatus.jsx';
+import { QueryStatus } from '../components/QueryStatus.tsx';
 import { Sidebar } from '../components/Sidebar.jsx';
 import { useTheme } from '../theme/context.js';
 import styles from './Layout.module.css';

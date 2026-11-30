@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { api } from '../src/api/api.js';
-import { createStore } from '../src/app/store.js';
+import { api } from '../src/api/api.ts';
+import { createStore } from '../src/app/store.ts';
 import {
   addList,
   addTask,
