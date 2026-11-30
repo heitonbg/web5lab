@@ -6,7 +6,7 @@ Layout
 ├─ HistoryControls, Notification, QueryStatus
 └─ Outlet
    ├─ HomePage — создание первого списка
-   ├─ ListPage — задачи, поиск и фильтры
+   ├─ ListPage — задачи, поиск, фильтры и сортировка
    │  ├─ AddTaskForm
    │  ├─ TaskItem
    │  └─ TaskCard
@@ -21,4 +21,4 @@ Layout
 
 Основные props: `ListPage(listId)`, `TaskItem(task, search, onDelete)`, `TaskEditor(task)`, `SubtaskList(task)`. Формы получают обработчик сохранения.
 
-`useDebounce` задерживает поиск на 300 мс, `useLocalStorage` сохраняет тему. Счётчики, результаты поиска и прогресс вычисляются из данных.
+`useDebounce` задерживает поиск на 300 мс, `useLocalStorage` сохраняет и проверяет тему. Счётчики, результаты поиска, порядок задач и прогресс вычисляются из данных. В форме и карточке можно задать приоритет и срок. Строка задачи показывает эти поля и отметку просрочки.
