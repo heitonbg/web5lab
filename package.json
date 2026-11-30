@@ -1,5 +1,5 @@
 {
-  "name": "thirdlab-task-manager",
+  "name": "web5lab-task-manager",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -8,7 +8,8 @@
     "server": "node server/start.cjs",
     "server:chaos": "cross-env CHAOS_RATE=0.3 node server/start.cjs",
     "db:reset": "node server/reset.cjs",
-    "build": "vite build",
+    "typecheck": "tsc -b",
+    "build": "tsc -b && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "node --test tests/*.test.js",
@@ -19,11 +20,15 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-redux": "^9.3.1",
-    "react-router": "^7.9.0"
+    "react-router": "^7.9.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
     "@playwright/test": "^1.64.1",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.1.0",
     "cross-env": "^10.1.0",
     "eslint": "^9.39.0",
@@ -31,6 +36,8 @@
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
     "json-server": "0.17.4",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
     "vite": "^7.2.0"
   }
 }

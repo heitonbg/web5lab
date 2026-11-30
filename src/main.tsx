@@ -6,9 +6,12 @@ import './styles/global.css';
 import { Provider } from 'react-redux';
 import { store } from './app/store.js';
 import { ThemeProvider } from './theme/ThemeContext.jsx';
-import { router } from './router.jsx';
+import { router } from './router.tsx';
 
-createRoot(document.getElementById('root')).render(
+const root = document.getElementById('root');
+if (!root) throw new Error('Не найден корневой элемент приложения.');
+
+createRoot(root).render(
   <StrictMode>
     <ThemeProvider>
       <Provider store={store}>
