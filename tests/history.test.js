@@ -17,7 +17,8 @@ import {
 } from '../src/features/history/commands.ts';
 import { startServer } from './support/server.js';
 
-const seed = JSON.parse(readFileSync(new URL('../server/db.seed.json', import.meta.url), 'utf8'));
+const demo = JSON.parse(readFileSync(new URL('../server/db.seed.json', import.meta.url), 'utf8'));
+const seed = { lists: demo.lists, tasks: [demo.tasks[0]] };
 const { id: listId } = seed.lists[0];
 const initial = taskSchema.parse(seed.tasks[0]);
 const added = {

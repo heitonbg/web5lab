@@ -12,6 +12,42 @@
       "done": false,
       "subtasks": [{ "id": "s1", "title": "Выбрать дату", "done": true }],
       "createdAt": 1758790000000
+    },
+    {
+      "id": "t2",
+      "listId": "inbox",
+      "title": "Сдать отчёт",
+      "description": "Проверить таблицу и приложить расчёты.",
+      "time": "",
+      "done": false,
+      "priority": "high",
+      "dueDate": "2025-09-28",
+      "subtasks": [],
+      "createdAt": 1758790060000
+    },
+    {
+      "id": "t3",
+      "listId": "inbox",
+      "title": "Разобрать заметки",
+      "description": "",
+      "time": "",
+      "done": false,
+      "priority": "low",
+      "dueDate": null,
+      "subtasks": [],
+      "createdAt": 1758790120000
+    },
+    {
+      "id": "t4",
+      "listId": "inbox",
+      "title": "Вернуть книгу",
+      "description": "",
+      "time": "",
+      "done": true,
+      "priority": "medium",
+      "dueDate": "2025-10-02",
+      "subtasks": [],
+      "createdAt": 1758790180000
     }
   ]
 }

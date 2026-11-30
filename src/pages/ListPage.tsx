@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Outlet, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useAppDispatch, useAppSelector } from '../app/hooks.ts';
 import {
@@ -20,6 +20,7 @@ import { NotFoundPage } from './NotFoundPage.tsx';
 import sharedStyles from '../styles/shared.module.css';
 import styles from './ListPage.module.css';
 import type { Task, TaskFields } from '../model/schemas.ts';
+import { isSortKey, sortTasks, SORT_OPTIONS } from '../model/sortTasks.ts';
 
 const FILTERS = [
   ['all', 'Все'],
@@ -27,12 +28,11 @@ const FILTERS = [
   ['done', 'Выполненные'],
 ] as const;
 type Filter = (typeof FILTERS)[number][0];
-type AddTaskFields = Pick<TaskFields, 'title' | 'description' | 'time'>;
 type ListContentProps = {
   listId: string;
   title: string;
   tasks: Task[];
-  onAdd: (fields: AddTaskFields) => boolean | Promise<boolean>;
+  onAdd: (fields: TaskFields) => boolean | Promise<boolean>;
 };
 type Deletion = { kind: 'list' } | { kind: 'task'; task: Task };
 
@@ -42,13 +42,11 @@ export function ListPage({ listId }: { listId: string }) {
     selectFromResult: ({ data }) => ({ list: data?.find((item) => item.id === listId) }),
   });
   const tasksQuery = useGetTasksQuery(listId, { skip: !list });
-  function onAdd(fields: AddTaskFields) {
+  function onAdd(fields: TaskFields) {
     return dispatch(addTask({
       id: crypto.randomUUID(),
       listId,
       ...fields,
-      priority: 'medium',
-      dueDate: null,
       done: false,
       createdAt: Date.now(),
       subtasks: [],
@@ -83,14 +81,25 @@ function ListContent({ listId, title, tasks, onAdd }: ListContentProps) {
   const searchText = useDebounce(query).trim();
   const normalizedSearch = searchText.toLocaleLowerCase('ru');
   const filterParam = params.get('filter');
-  const filter = FILTERS.find(([value]) => value === filterParam)?.[0] ?? 'all';
+  const filter: Filter = FILTERS.find(([value]) => value === filterParam)?.[0] ?? 'all';
+  const sortParam = params.get('sort');
+  const sort = isSortKey(sortParam) ? sortParam : 'created';
   const completedTasks = tasks.filter((task) => task.done);
   const active = tasks.length - completedTasks.length;
-  const filtered = tasks.filter((task) => {
+  const matchingTasks = tasks.filter((task) => {
     const matchesFilter = filter === 'all' || task.done === (filter === 'done');
     return matchesFilter && task.title.toLocaleLowerCase('ru').includes(normalizedSearch);
   });
+  const filtered = sortTasks(matchingTasks, sort);
   const search = params.size ? `?${params}` : '';
+
+  useEffect(() => {
+    if (sortParam !== null && !isSortKey(sortParam)) {
+      const next = new URLSearchParams(params);
+      next.set('sort', 'created');
+      setParams(next, { replace: true });
+    }
+  }, [params, setParams, sortParam]);
 
   function closeRenameForm() {
     setRenaming(false);
@@ -103,9 +112,9 @@ function ListContent({ listId, title, tasks, onAdd }: ListContentProps) {
     return saved;
   }
 
-  function changeFilter(value: Filter) {
+  function changeParam(name: 'filter' | 'sort', value: string) {
     const next = new URLSearchParams(params);
-    next.set('filter', value);
+    next.set(name, value);
     setParams(next);
   }
 
@@ -185,11 +194,23 @@ function ListContent({ listId, title, tasks, onAdd }: ListContentProps) {
               <button
                 key={value}
                 aria-pressed={filter === value}
-                onClick={() => changeFilter(value)}
+                onClick={() => changeParam('filter', value)}
               >
                 {label}
               </button>
             ))}
+          </div>
+          <div className={styles.sortControl}>
+            <label htmlFor="task-sort">Сортировка</label>
+            <select
+              id="task-sort"
+              value={sort}
+              onChange={(event) => changeParam('sort', event.target.value)}
+            >
+              {SORT_OPTIONS.map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
           </div>
           <span
             className={`${sharedStyles.muted} ${styles.resultCount}`}

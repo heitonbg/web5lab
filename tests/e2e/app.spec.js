@@ -28,6 +28,142 @@ async function addTask(page, title) {
   await settled(page);
 }
 
+test('Приоритет и срок сохраняются, просрочка и история обновляются', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 10, 30, 12));
+  await createList(page);
+  await page.getByText('Описание, время, приоритет и срок', { exact: true }).click();
+  await page.getByLabel('Приоритет', { exact: true }).selectOption('high');
+  await page.getByLabel('Срок (необязательно)').fill('2026-12-01');
+  await addTask(page, 'Сдать работу');
+
+  const row = page.getByRole('listitem').filter({ hasText: 'Сдать работу' });
+  await expect(row.getByText('Приоритет: Высокий')).toBeVisible();
+  await expect(row.getByText('Срок: 01.12.2026')).toBeVisible();
+  await expect(row.getByText('Просрочено')).toHaveCount(0);
+
+  await row.getByRole('link', { name: 'Открыть задачу: Сдать работу' }).click();
+  const card = page.getByRole('region', { name: 'Карточка задачи' });
+  const priority = card.getByLabel('Приоритет', { exact: true });
+  const dueDate = card.getByLabel('Срок (необязательно)');
+  await expect(priority).toHaveValue('high');
+  await expect(dueDate).toHaveValue('2026-12-01');
+  await dueDate.fill('2026-11-29');
+  await card.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await settled(page);
+  await expect(row.getByText('Просрочено')).toBeVisible();
+
+  await card.getByLabel('Задача выполнена').click();
+  await expect(card.getByLabel('Задача выполнена')).toBeChecked();
+  await settled(page);
+  await expect(row.getByText('Просрочено')).toHaveCount(0);
+
+  await priority.selectOption('low');
+  await dueDate.fill('');
+  await card.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await settled(page);
+  await card.getByRole('heading', { name: 'Сдать работу' }).focus();
+  await page.keyboard.press('Control+z');
+  await expect(priority).toHaveValue('high');
+  await expect(dueDate).toHaveValue('2026-11-29');
+  await settled(page);
+  await page.keyboard.press('Control+Shift+z');
+  await expect(priority).toHaveValue('low');
+  await expect(dueDate).toHaveValue('');
+  await settled(page);
+  await page.reload();
+  await expect(priority).toHaveValue('low');
+  await expect(dueDate).toHaveValue('');
+});
+
+test('Четыре сортировки сочетаются с фильтром и поиском', async ({ page, request }) => {
+  const list = { id: 'sorting', title: 'Сортировка задач', createdAt: 1 };
+  expect((await request.post(`${apiUrl}/lists`, { data: list })).ok()).toBe(true);
+  const tasks = [
+    { id: 'apple', title: 'яблоко', priority: 'medium', dueDate: null, createdAt: 1, done: false },
+    { id: 'melon', title: 'Арбуз', priority: 'low', dueDate: '2026-12-02', createdAt: 2, done: false },
+    { id: 'banana', title: 'банан', priority: 'medium', dueDate: '2026-12-01', createdAt: 3, done: true },
+    { id: 'quince', title: 'Айва', priority: 'high', dueDate: null, createdAt: 4, done: false },
+  ];
+  for (const task of tasks) {
+    expect((await request.post(`${apiUrl}/tasks`, { data: { ...task, listId: list.id } })).ok()).toBe(true);
+  }
+
+  await page.goto('/lists/sorting?sort=abc');
+  const sort = page.getByLabel('Сортировка', { exact: true });
+  const titles = page.getByRole('link', { name: /^Открыть задачу:/ });
+  await expect(sort).toHaveValue('created');
+  await expect(page).toHaveURL(/sort=created/);
+  await expect(titles).toHaveText(['яблоко', 'Арбуз', 'банан', 'Айва']);
+
+  await sort.selectOption('due');
+  await expect(titles).toHaveText(['банан', 'Арбуз', 'яблоко', 'Айва']);
+  await sort.selectOption('title');
+  await expect(titles).toHaveText(['Айва', 'Арбуз', 'банан', 'яблоко']);
+
+  await sort.selectOption('priority');
+  await expect(titles).toHaveText(['Айва', 'яблоко', 'банан', 'Арбуз']);
+  await page.getByRole('button', { name: 'Активные', exact: true }).click();
+  await page.getByRole('searchbox').fill('а');
+  await expect(titles).toHaveText(['Айва', 'Арбуз']);
+  await titles.first().click();
+  await page.getByRole('link', { name: 'Закрыть карточку' }).click();
+  await expect(titles).toHaveText(['Айва', 'Арбуз']);
+  await page.reload();
+  await expect(sort).toHaveValue('priority');
+  await expect(page.getByRole('button', { name: 'Активные', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(titles).toHaveText(['Айва', 'яблоко', 'Арбуз']);
+});
+
+test('Задача Л4 получает значения полей по умолчанию, ошибки изолированы по спискам', async ({ page, request }) => {
+  expect((await request.post(`${apiUrl}/lists`, { data: seed.lists[0] })).ok()).toBe(true);
+  expect((await request.post(`${apiUrl}/tasks`, { data: seed.tasks[0] })).ok()).toBe(true);
+  expect((await request.post(`${apiUrl}/lists`, {
+    data: { id: 'other', title: 'Другой список', createdAt: 1 },
+  })).ok()).toBe(true);
+  await page.goto('/lists/inbox');
+  await expect(page.getByText('Приоритет: Средний')).toBeVisible();
+  await expect(page.getByText('Срок:', { exact: false })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Открыть задачу: Купить билеты' }).click();
+  const card = page.getByRole('region', { name: 'Карточка задачи' });
+  await expect(card.getByLabel('Приоритет', { exact: true })).toHaveValue('medium');
+  await expect(card.getByLabel('Срок (необязательно)')).toHaveValue('');
+
+  for (const damaged of [{ priority: 'urgent' }, { dueDate: '31.12.2026' }]) {
+    expect((await request.patch(`${apiUrl}/tasks/t1`, { data: damaged })).ok()).toBe(true);
+    await page.goto('/lists/inbox');
+    await expect(page.getByRole('alert')).toHaveText('Сервер вернул данные в неверном формате.');
+    await page.getByRole('link', { name: /^Другой список/ }).click();
+    await expect(page.getByRole('heading', { name: 'Другой список', exact: true })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect((await request.patch(`${apiUrl}/tasks/t1`, { data: { priority: 'medium', dueDate: null } })).ok()).toBe(true);
+    await page.goto('/lists/inbox');
+    await expect(page.getByRole('link', { name: 'Открыть задачу: Купить билеты' })).toBeVisible();
+  }
+});
+
+test('Ошибка формата ответа на сохранение откатывает оптимистичное изменение', async ({ page }) => {
+  await createList(page);
+  await addTask(page, 'Проверить ответ');
+  await page.getByRole('link', { name: 'Открыть задачу: Проверить ответ' }).click();
+  const card = page.getByRole('region', { name: 'Карточка задачи' });
+  await page.route('**/tasks/*', async (route) => {
+    if (route.request().method() === 'PATCH') {
+      await route.fulfill({
+        headers: { 'access-control-allow-origin': '*' },
+        json: { priority: 'urgent' },
+      });
+    }
+    else await route.continue();
+  });
+
+  await card.getByLabel('Приоритет', { exact: true }).selectOption('high');
+  await card.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Сервер вернул данные в неверном формате.');
+  await settled(page);
+  await expect(page.getByText('Приоритет: Средний')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Отменить: добавление задачи' })).toBeEnabled();
+});
+
 test('Основной сценарий управляется клавиатурой, фокус остаётся видимым', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Как назовём список?').focus();
@@ -97,7 +233,8 @@ test('Контраст текста обеих тем и мобильная ка
   await addTask(page, 'Подготовить лабораторную работу');
   await addTask(page, 'Повторить React и маршрутизацию');
   await addTask(page, 'Прочитать методичку');
-  await page.getByLabel('Выполнено: Прочитать методичку', { exact: true }).check();
+  await page.getByLabel('Выполнено: Прочитать методичку', { exact: true }).click();
+  await expect(page.getByLabel('Выполнено: Прочитать методичку', { exact: true })).toBeChecked();
   await page.setViewportSize({ width: 1280, height: 900 });
   for (const theme of ['light', 'dark']) {
     if ((await page.locator('html').getAttribute('data-theme')) !== theme)
@@ -143,7 +280,8 @@ test('Контраст текста обеих тем и мобильная ка
       .click();
   }
   await settled(page);
-  await page.getByLabel('Составить план', { exact: true }).check();
+  await page.getByLabel('Составить план', { exact: true }).click();
+  await expect(page.getByLabel('Составить план', { exact: true })).toBeChecked();
   await expect(page.getByText('Выполнено 1 из 3', { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 360, height: 900 });
   await expect(page.getByLabel('Название задачи', { exact: true })).toBeVisible();
@@ -214,9 +352,11 @@ test('Карточка, все операции с подзадачами, пр�
       .click();
   }
   await settled(page);
-  await page.getByLabel('План', { exact: true }).check();
+  await page.getByLabel('План', { exact: true }).click();
+  await expect(page.getByLabel('План', { exact: true })).toBeChecked();
   await settled(page);
-  await page.getByLabel('Код', { exact: true }).check();
+  await page.getByLabel('Код', { exact: true }).click();
+  await expect(page.getByLabel('Код', { exact: true })).toBeChecked();
   await expect(page.getByText('Выполнено 2 из 3', { exact: true })).toBeVisible();
   await page
     .getByRole('button', { name: 'Редактировать подзадачу: Проверка', exact: true })
@@ -265,7 +405,8 @@ test('Поиск с задержкой, фильтры, назад/вперёд 
   await createList(page);
   await addTask(page, 'Отчёт');
   await addTask(page, 'Купить книгу');
-  await page.getByLabel('Выполнено: Купить книгу', { exact: true }).check();
+  await page.getByLabel('Выполнено: Купить книгу', { exact: true }).click();
+  await expect(page.getByLabel('Выполнено: Купить книгу', { exact: true })).toBeChecked();
   await page.getByRole('button', { name: 'Активные', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Открыть задачу: Купить книгу' })).toHaveCount(0);
   await page.getByLabel('Поиск по названию в текущем списке').fill('ОТЧ');
@@ -314,7 +455,9 @@ test('Пустой ввод, безопасный текст, удаление �
     page.getByRole('link', { name: `Открыть задачу: ${title}`, exact: true }),
   ).toBeFocused();
   await settled(page);
-  await page.getByLabel(`Выполнено: ${title}`, { exact: true }).check();
+  await page.getByLabel(`Выполнено: ${title}`, { exact: true }).click();
+  await expect(page.getByLabel(`Выполнено: ${title}`, { exact: true })).toBeChecked();
+  await settled(page);
   await page.getByRole('button', { name: 'Очистить выполненные' }).click();
   await settled(page);
   await page.reload();
@@ -329,7 +472,7 @@ test('Тема определяется системой, сохраняется
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.route(/\/(?:src\/main\.jsx|assets\/.*\.js)(?:\?|$)/, (route) => route.abort());
+  await page.route(/\/(?:src\/main\.tsx|assets\/.*\.js)(?:\?|$)/, (route) => route.abort());
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('#root')).toBeEmpty();
@@ -403,7 +546,7 @@ test('Недоступность, повтор запроса, оптимист�
     },
     { times: 1 },
   );
-  await checkbox.check();
+  await checkbox.click();
   await requestStarted;
   try {
     await expect(checkbox).toBeChecked();
@@ -417,7 +560,7 @@ test('Недоступность, повтор запроса, оптимист�
   await expect(checkbox).not.toBeChecked();
   await settled(page);
 
-  await checkbox.check();
+  await checkbox.click();
   await settled(page);
   const input = page.getByLabel('Новая задача', { exact: true });
   await input.pressSequentially('Текст');

@@ -1,17 +1,19 @@
 import { useRef, useState, type SubmitEvent } from 'react';
 import { SubmitButton } from './SubmitButton.tsx';
-import type { TaskFields } from '../model/schemas.ts';
+import { PRIORITIES, type TaskFields } from '../model/schemas.ts';
+import { PRIORITY_LABEL } from '../model/taskDetails.ts';
 import sharedStyles from '../styles/shared.module.css';
 import styles from './AddTaskForm.module.css';
 
 type Props = {
-  onAdd: (fields: Pick<TaskFields, 'title' | 'description' | 'time'>) => boolean | Promise<boolean>;
+  onAdd: (fields: TaskFields) => boolean | Promise<boolean>;
 };
 
+const EMPTY_TASK: TaskFields = { title: '', description: '', time: '', priority: 'medium', dueDate: null };
+
 export function AddTaskForm({ onAdd }: Props) {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [time, setTime] = useState('');
+  const [fields, setFields] = useState(EMPTY_TASK);
+  const { title, description, time, priority, dueDate } = fields;
   const [error, setError] = useState('');
   const input = useRef<HTMLInputElement>(null);
   async function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -22,12 +24,8 @@ export function AddTaskForm({ onAdd }: Props) {
       return;
     }
     input.current?.focus();
-    const saved = await onAdd({ title: title.trim(), description: description.trim(), time });
-    if (saved) {
-      setTitle((current) => (current === title ? '' : current));
-      setDescription((current) => (current === description ? '' : current));
-      setTime((current) => (current === time ? '' : current));
-    }
+    const saved = await onAdd({ ...fields, title: title.trim(), description: description.trim() });
+    if (saved) setFields((current) => current === fields ? EMPTY_TASK : current);
   }
   return (
     <form className={styles.addTaskForm} onSubmit={submit} noValidate>
@@ -41,7 +39,7 @@ export function AddTaskForm({ onAdd }: Props) {
           placeholder="Что нужно сделать?"
           value={title}
           onChange={(event) => {
-            setTitle(event.target.value);
+            setFields({ ...fields, title: event.target.value });
             setError('');
           }}
           maxLength={200}
@@ -59,14 +57,14 @@ export function AddTaskForm({ onAdd }: Props) {
         </p>
       )}
       <details className={styles.taskOptions}>
-        <summary>Описание и время</summary>
+        <summary>Описание, время, приоритет и срок</summary>
         <div className={sharedStyles.field}>
           <label htmlFor="new-description">Описание</label>
           <textarea
             id="new-description"
             value={description}
             maxLength={5000}
-            onChange={(event) => setDescription(event.target.value)}
+            onChange={(event) => setFields({ ...fields, description: event.target.value })}
           />
         </div>
         <div className={sharedStyles.field}>
@@ -75,7 +73,29 @@ export function AddTaskForm({ onAdd }: Props) {
             id="new-time"
             type="time"
             value={time}
-            onChange={(event) => setTime(event.target.value)}
+            onChange={(event) => setFields({ ...fields, time: event.target.value })}
+          />
+        </div>
+        <div className={sharedStyles.field}>
+          <label htmlFor="new-priority">Приоритет</label>
+          <select
+            id="new-priority"
+            value={priority}
+            onChange={(event) => {
+              const next = PRIORITIES.find((value) => value === event.currentTarget.value);
+              if (next) setFields({ ...fields, priority: next });
+            }}
+          >
+            {PRIORITIES.map((value) => <option key={value} value={value}>{PRIORITY_LABEL[value]}</option>)}
+          </select>
+        </div>
+        <div className={sharedStyles.field}>
+          <label htmlFor="new-due-date">Срок (необязательно)</label>
+          <input
+            id="new-due-date"
+            type="date"
+            value={dueDate ?? ''}
+            onChange={(event) => setFields({ ...fields, dueDate: event.target.value || null })}
           />
         </div>
       </details>

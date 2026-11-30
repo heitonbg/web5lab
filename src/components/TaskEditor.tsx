@@ -4,10 +4,10 @@ import { changeTask } from '../features/history/commands.ts';
 import { selectPending } from '../features/history/historySlice.ts';
 import sharedStyles from '../styles/shared.module.css';
 import styles from './TaskEditor.module.css';
-import type { Task, TaskFields } from '../model/schemas.ts';
+import { PRIORITIES, type Task, type TaskFields } from '../model/schemas.ts';
+import { PRIORITY_LABEL } from '../model/taskDetails.ts';
 
-type EditorFields = Pick<TaskFields, 'title' | 'description' | 'time'>;
-type Draft = { original: EditorFields; fields: EditorFields };
+type Draft = { original: TaskFields; fields: TaskFields };
 
 export function TaskEditor({ task }: { task: Task }) {
   const dispatch = useAppDispatch();
@@ -16,14 +16,24 @@ export function TaskEditor({ task }: { task: Task }) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const titleRef = useRef<HTMLInputElement>(null);
-  const original = { title: task.title, description: task.description, time: task.time };
+  const original: TaskFields = {
+    title: task.title,
+    description: task.description,
+    time: task.time,
+    priority: task.priority,
+    dueDate: task.dueDate,
+  };
   const matchesOriginal =
-    draft && draft.original.title === original.title &&
-    draft.original.description === original.description && draft.original.time === original.time;
+    draft &&
+    draft.original.title === original.title &&
+    draft.original.description === original.description &&
+    draft.original.time === original.time &&
+    draft.original.priority === original.priority &&
+    draft.original.dueDate === original.dueDate;
   const fields = matchesOriginal ? draft.fields : original;
-  const { title, description, time } = fields;
+  const { title, description, time, priority, dueDate } = fields;
 
-  function edit(changes: Partial<EditorFields>) {
+  function edit(changes: Partial<TaskFields>) {
     setDraft({ original, fields: { ...fields, ...changes } });
   }
 
@@ -44,7 +54,7 @@ export function TaskEditor({ task }: { task: Task }) {
     const saved = await dispatch(
       changeTask(
         task,
-        { title: title.trim(), description: description.trim(), time },
+        { ...fields, title: title.trim(), description: description.trim() },
         'редактирование задачи',
       ),
     );
@@ -112,6 +122,32 @@ export function TaskEditor({ task }: { task: Task }) {
           onChange={(event) => edit({ time: event.target.value })}
         />
       </div>
+      <div className={sharedStyles.field}>
+        <label htmlFor="edit-task-priority">Приоритет</label>
+        <select
+          id="edit-task-priority"
+          value={priority}
+          disabled={pending}
+          onChange={(event) => {
+            const next = PRIORITIES.find((value) => value === event.currentTarget.value);
+            if (next) edit({ priority: next });
+          }}
+        >
+          {PRIORITIES.map((value) => (
+            <option key={value} value={value}>{PRIORITY_LABEL[value]}</option>
+          ))}
+        </select>
+      </div>
+      <div className={sharedStyles.field}>
+        <label htmlFor="edit-task-due">Срок (необязательно)</label>
+        <input
+          id="edit-task-due"
+          type="date"
+          value={dueDate ?? ''}
+          readOnly={pending}
+          onChange={(event) => edit({ dueDate: event.target.value || null })}
+        />
+      </div>
       <div className={styles.editorActions}>
         <button className={sharedStyles.primary} type="submit" disabled={pending}>
           Сохранить
@@ -121,7 +157,7 @@ export function TaskEditor({ task }: { task: Task }) {
         </button>
       </div>
       <p className={`${styles.saveStatus} ${sharedStyles.muted}`} role="status">
-        {message || 'Название, описание и время сохраняются кнопкой выше.'}
+        {message}
       </p>
     </form>
   );

@@ -9,12 +9,14 @@ body {
 }
 button,
 input,
+select,
 textarea {
   font: inherit;
 }
 button,
 a,
 input,
+select,
 textarea {
   -webkit-tap-highlight-color: transparent;
 }
@@ -34,6 +36,7 @@ a {
 }
 button,
 input,
+select,
 textarea {
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -49,6 +52,7 @@ button:hover {
   background: var(--surface-alt);
 }
 input:not([type='checkbox']),
+select,
 textarea {
   width: 100%;
   min-width: 0;
